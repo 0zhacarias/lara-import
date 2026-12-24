@@ -108,3 +108,19 @@ test('aceita números do excel em campos de texto', function () {
     expect($importe->status)->toBe(StatusImporte::Concluido)
         ->and(ClienteSimulado::query()->where('nif', '5601234567890123')->sole()->telefone)->toBe('923000000');
 });
+
+test('a opção manter_zeros chega à leitura dos chunks', function (array $opcoes, string $nif) {
+    $folha = new Spreadsheet;
+    $folha->getActiveSheet()->fromArray([['nome', 'nif'], ['Rui', 123]]);
+    $folha->getActiveSheet()->getStyle('B2')->getNumberFormat()->setFormatCode('00000');
+    $caminho = tempnam(sys_get_temp_dir(), 'imp').'.xlsx';
+    (new Xlsx($folha))->save($caminho);
+
+    GerenciadorImporte::criar($caminho, ImportadorClienteSimulado::class, $opcoes);
+    unlink($caminho);
+
+    expect(ClienteSimulado::query()->where('nome', 'Rui')->sole()->nif)->toBe($nif);
+})->with([
+    'por padrão' => [[], '123'],
+    'ligada' => [['manter_zeros' => true], '00123'],
+]);

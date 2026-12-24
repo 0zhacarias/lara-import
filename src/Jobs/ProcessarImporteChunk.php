@@ -125,6 +125,7 @@ class ProcessarImporteChunk implements ShouldQueue
             linhaInicio: $chunk->start_row + ($opcoes->temCabecalho ? 1 : 0) + $opcoes->linhasIgnorar,
             linhaFim: $chunk->end_row + ($opcoes->temCabecalho ? 1 : 0) + $opcoes->linhasIgnorar,
             linhasIgnorar: $opcoes->linhasIgnorar,
+            manterZeros: $opcoes->manterZeros,
         );
 
         $leitor = $leitores->criar($importe->extension, $opcoesLeitor);

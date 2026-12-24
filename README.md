@@ -42,8 +42,11 @@ php artisan migrate
 - **Correção:** linhas em branco no meio de um CSV faziam perder as últimas linhas. Agora contam como
   ignoradas e entram em `total_rows` e no progresso.
 - **Correção:** números do Excel (NIF, telefone, código de barras) são convertidos em texto nos campos com
-  a regra `string`, em vez de a linha ser rejeitada. Zeros à esquerda só se mantêm se a coluna do Excel
-  estiver formatada como texto.
+  a regra `string`, em vez de a linha ser rejeitada.
+- **Zeros à esquerda no Excel:** colunas de texto mantêm-nos sempre. Para colunas numéricas com um formato
+  como `00000`, ative `'manter_zeros' => true` em `opcoes()` do importador (ou `->manterZeros()`). Está
+  desligado por padrão porque torna a leitura de Excel mais lenta. Com o formato "Geral", o próprio Excel
+  apaga os zeros ao escrever: se o código tiver tamanho fixo, reponha-os em `preparar()` com `str_pad`.
 
 ## Início rápido
 

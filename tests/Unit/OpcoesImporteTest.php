@@ -75,9 +75,10 @@ test('aplica os padrões do importador apenas a chaves não alteradas', function
 test('valores explícitos vencem os padrões do importador', function () {
     $opcoes = OpcoesImporte::criar()->temCabecalho(false);
 
-    $unidas = $opcoes->aplicarPadroesImportador(['tem_cabecalho' => true]);
+    $unidas = $opcoes->aplicarPadroesImportador(['tem_cabecalho' => true, 'manter_zeros' => true]);
 
-    expect($unidas->temCabecalho)->toBeFalse();
+    expect($unidas->temCabecalho)->toBeFalse()
+        ->and($unidas->manterZeros)->toBeTrue();
 });
 
 test('exporta para array', function () {

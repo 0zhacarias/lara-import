@@ -29,6 +29,7 @@ class InspetorEstrutura
             delimitador: $opcoes->delimitador,
             codificacao: $opcoes->codificacao,
             linhasIgnorar: $opcoes->linhasIgnorar,
+            manterZeros: $opcoes->manterZeros,
         ));
 
         $cabecalhos = $leitor->cabecalhos($caminho);

@@ -19,6 +19,9 @@ class LinhaProcessar
     /** @var array<int, string|null>|null */
     private ?array $camposCabecalho = null;
 
+    /** @var array<string, true>|null */
+    private ?array $camposTexto = null;
+
     public function __construct(
         private readonly Importador $importador,
         private readonly OpcoesImporte $opcoes,
@@ -77,7 +80,7 @@ class LinhaProcessar
                 $indice = $this->indiceCabecalho($colunaFicheiro);
 
                 if ($indice !== null) {
-                    $mapeada[$campo] = $linha->valores[$indice] ?? null;
+                    $mapeada[$campo] = $this->valorDe($linha, $indice, (string) $campo);
                 }
             }
 
@@ -91,15 +94,16 @@ class LinhaProcessar
 
                 foreach ($this->camposCabecalho as $indice => $campo) {
                     if ($campo !== null) {
-                        $mapeada[$campo] = $linha->valores[$indice] ?? null;
+                        $mapeada[$campo] = $this->valorDe($linha, $indice, $campo);
                     }
                 }
             }
         } else {
             $campos = $this->camposSemCabecalho();
 
-            foreach ($linha->valores as $indice => $valor) {
-                $mapeada[$campos[$indice] ?? "column_$indice"] = $valor;
+            foreach (array_keys($linha->valores) as $indice) {
+                $campo = $campos[$indice] ?? "column_$indice";
+                $mapeada[$campo] = $this->valorDe($linha, $indice, $campo);
             }
         }
 
@@ -160,20 +164,38 @@ class LinhaProcessar
      */
     private function numerosParaTexto(array $linha): array
     {
-        foreach ($this->importador->regras() as $campo => $regras) {
+        foreach (array_keys($this->camposTexto()) as $campo) {
             $valor = $linha[$campo] ?? null;
 
             if (! is_int($valor) && ! is_float($valor)) {
                 continue;
             }
 
-            if (in_array('string', is_array($regras) ? $regras : explode('|', (string) $regras), true)) {
-                // Sem notação científica nos inteiros longos.
-                $linha[$campo] = is_float($valor) && floor($valor) === $valor ? sprintf('%.0f', $valor) : (string) $valor;
-            }
+            // Sem notação científica nos inteiros longos.
+            $linha[$campo] = is_float($valor) && floor($valor) === $valor ? sprintf('%.0f', $valor) : (string) $valor;
         }
 
         return $linha;
+    }
+
+    private function valorDe(LinhaLeitor $linha, int $indice, string $campo): mixed
+    {
+        if (isset($linha->textos[$indice], $this->camposTexto()[$campo])) {
+            return $linha->textos[$indice];
+        }
+
+        return $linha->valores[$indice] ?? null;
+    }
+
+    /**
+     * @return array<string, true> campos com a regra "string"
+     */
+    private function camposTexto(): array
+    {
+        return $this->camposTexto ??= array_map(fn () => true, array_filter(
+            $this->importador->regras(),
+            fn ($regras) => in_array('string', is_array($regras) ? $regras : explode('|', (string) $regras), true)
+        ));
     }
 
     private function indiceCabecalho(string $colunaFicheiro): ?int
