@@ -1,7 +1,7 @@
 <?php
 
 use Kuteka\LaravelImport\Support\DetetorCsv;
-use Tests\TestCase;
+use Kuteka\LaravelImport\Tests\TestCase;
 
 uses(TestCase::class);
 

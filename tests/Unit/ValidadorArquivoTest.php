@@ -5,7 +5,7 @@ use Kuteka\LaravelImport\Exceptions\ExcecaoArquivoInvalido;
 use Kuteka\LaravelImport\Exceptions\ExcecaoFormatoNaoSuportado;
 use Kuteka\LaravelImport\Exceptions\ExcecaoTamanhoMaximoArquivoExcedido;
 use Kuteka\LaravelImport\Services\ValidadorArquivo;
-use Tests\TestCase;
+use Kuteka\LaravelImport\Tests\TestCase;
 
 uses(TestCase::class);
 

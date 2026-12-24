@@ -36,6 +36,10 @@ class ServicoSimulacao
         $linhasInvalidas = 0;
 
         foreach ($estrutura->leitor->ler($caminho) as $linha) {
+            if ($linha->estaVazio()) {
+                continue;
+            }
+
             [$mapeada, $errosLinha] = $processador->processar($linha);
 
             if (count($amostras) < $maximoAmostras && $mapeada !== null) {

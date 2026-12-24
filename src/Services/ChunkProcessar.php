@@ -9,6 +9,8 @@ use Kuteka\LaravelImport\DTOs\OpcoesImporte;
 use Kuteka\LaravelImport\Enums\ModoImporte;
 use Kuteka\LaravelImport\Enums\StatusChunk;
 use Kuteka\LaravelImport\Exceptions\ExcecaoChunkAbortado;
+use Kuteka\LaravelImport\Exceptions\ExcecaoLinhaIgnorada;
+use Kuteka\LaravelImport\Importers\ImportadorModelo;
 use Kuteka\LaravelImport\Models\ImporteChunk;
 use Kuteka\LaravelImport\Models\ImporteErro;
 use Kuteka\LaravelImport\Support\ClassificadorRepeticao;
@@ -34,6 +36,10 @@ class ChunkProcessar
      */
     public function processar(iterable $linhas, ImporteChunk $chunk): array
     {
+        if ($this->importador instanceof ImportadorModelo) {
+            $this->importador->definirEstrategia($this->opcoes->estrategiaDuplicado);
+        }
+
         return DB::transaction(function () use ($linhas, $chunk) {
             $processadas = 0;
             $sucesso = 0;
@@ -71,6 +77,10 @@ class ChunkProcessar
                     try {
                         $this->importador->processar($mapeada);
                         $sucesso++;
+                    } catch (ExcecaoLinhaIgnorada) {
+                        $ignoradas++;
+
+                        continue;
                     } catch (\Throwable $excecao) {
                         if ($this->classificadorRepeticao->deveRepetir($excecao)) {
                             throw $excecao;

@@ -96,7 +96,7 @@ class Importe extends Model
             return $this->status !== null && $this->status->ehFinal() ? 100.0 : 0.0;
         }
 
-        return min(100.0, round(($this->processed_rows / $this->total_rows) * 100, 1));
+        return min(100.0, round((($this->processed_rows + $this->skipped_rows) / $this->total_rows) * 100, 1));
     }
 
     public function duracao(): float

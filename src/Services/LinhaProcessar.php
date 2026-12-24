@@ -3,6 +3,7 @@
 namespace Kuteka\LaravelImport\Services;
 
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Kuteka\LaravelImport\Contracts\Importador;
 use Kuteka\LaravelImport\DTOs\OpcoesImporte;
 use Kuteka\LaravelImport\Enums\ModoValidacao;
@@ -15,6 +16,9 @@ use Kuteka\LaravelImport\Support\LinhaLeitor;
  */
 class LinhaProcessar
 {
+    /** @var array<int, string|null>|null */
+    private ?array $camposCabecalho = null;
+
     public function __construct(
         private readonly Importador $importador,
         private readonly OpcoesImporte $opcoes,
@@ -24,6 +28,7 @@ class LinhaProcessar
     /**
      * Resolve um cabeçalho do ficheiro (ex.: "Nome Completo") num nome de
      * campo (ex.: "nome") aplicando o mapeamento e os aliases configurados.
+     * Sem alias exato, compara ignorando maiúsculas, acentos e separadores.
      */
     public static function resolverNomeCampo(string $cabecalho, OpcoesImporte $opcoes): string
     {
@@ -41,7 +46,26 @@ class LinhaProcessar
             }
         }
 
+        $normalizado = self::normalizar($cabecalho);
+
+        if ($normalizado === '') {
+            return $cabecalho;
+        }
+
+        foreach ($opcoes->aliases as $campo => $listaAliases) {
+            foreach ([$campo, ...array_values((array) $listaAliases)] as $alias) {
+                if (is_string($campo) && self::normalizar((string) $alias) === $normalizado) {
+                    return $campo;
+                }
+            }
+        }
+
         return $cabecalho;
+    }
+
+    private static function normalizar(string $nome): string
+    {
+        return preg_replace('/[\s_.\-]+/', '', Str::lower(Str::ascii($nome)));
     }
 
     public function mapear(LinhaLeitor $linha): array
@@ -58,13 +82,17 @@ class LinhaProcessar
             }
 
             if (count($mapeada) === 0) {
-                foreach ($this->cabecalhos as $indice => $cabecalho) {
-                    if ($cabecalho === null || $cabecalho === '') {
-                        continue;
-                    }
+                $this->camposCabecalho ??= array_map(
+                    fn ($cabecalho) => $cabecalho === null || $cabecalho === ''
+                        ? null
+                        : self::resolverNomeCampo((string) $cabecalho, $this->opcoes),
+                    $this->cabecalhos
+                );
 
-                    $campo = self::resolverNomeCampo((string) $cabecalho, $this->opcoes);
-                    $mapeada[$campo] = $linha->valores[$indice] ?? null;
+                foreach ($this->camposCabecalho as $indice => $campo) {
+                    if ($campo !== null) {
+                        $mapeada[$campo] = $linha->valores[$indice] ?? null;
+                    }
                 }
             }
         } else {
@@ -85,7 +113,7 @@ class LinhaProcessar
     {
         try {
             $mapeada = $this->mapear($linha);
-            $mapeada = $this->importador->preparar($mapeada);
+            $mapeada = $this->numerosParaTexto($this->importador->preparar($mapeada));
         } catch (\Throwable $excecao) {
             return [null, [[
                 'row_number' => $linha->numero,
@@ -124,6 +152,28 @@ class LinhaProcessar
         }
 
         return [$mapeada, []];
+    }
+
+    /**
+     * O Excel entrega NIF, telefone ou código de barras como número, que a
+     * regra "string" rejeitaria.
+     */
+    private function numerosParaTexto(array $linha): array
+    {
+        foreach ($this->importador->regras() as $campo => $regras) {
+            $valor = $linha[$campo] ?? null;
+
+            if (! is_int($valor) && ! is_float($valor)) {
+                continue;
+            }
+
+            if (in_array('string', is_array($regras) ? $regras : explode('|', (string) $regras), true)) {
+                // Sem notação científica nos inteiros longos.
+                $linha[$campo] = is_float($valor) && floor($valor) === $valor ? sprintf('%.0f', $valor) : (string) $valor;
+            }
+        }
+
+        return $linha;
     }
 
     private function indiceCabecalho(string $colunaFicheiro): ?int

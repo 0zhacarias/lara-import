@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Storage;
 use Kuteka\LaravelImport\Enums\StatusImporte;
 use Kuteka\LaravelImport\Services\GerenciadorImporte;
 use Kuteka\LaravelImport\Tests\Stubs\ImportadorSimulado;
-use Tests\TestCase;
+use Kuteka\LaravelImport\Tests\TestCase;
 
 uses(TestCase::class);
 uses(RefreshDatabase::class);

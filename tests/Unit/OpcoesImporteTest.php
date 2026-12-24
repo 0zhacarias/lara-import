@@ -3,7 +3,7 @@
 use Kuteka\LaravelImport\DTOs\OpcoesImporte;
 use Kuteka\LaravelImport\Enums\EstrategiaDuplicado;
 use Kuteka\LaravelImport\Enums\ModoImporte;
-use Tests\TestCase;
+use Kuteka\LaravelImport\Tests\TestCase;
 
 uses(TestCase::class);
 

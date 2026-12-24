@@ -20,7 +20,7 @@ use Kuteka\LaravelImport\Services\RelatorProgresso;
 use Kuteka\LaravelImport\Support\ClassificadorRepeticao;
 use Kuteka\LaravelImport\Tests\Stubs\ImportadorSimulado;
 use Kuteka\LaravelImport\Tests\Stubs\LoteImportadorSimulado;
-use Tests\TestCase;
+use Kuteka\LaravelImport\Tests\TestCase;
 
 uses(TestCase::class);
 uses(RefreshDatabase::class);
@@ -193,3 +193,14 @@ test('guarda erros com os dados originais da linha', function () {
         ->and($erro->error_code)->toBe('validation_failed')
         ->and($erro->value)->toBe('');
 });
+
+test('importa todas as linhas quando o csv tem linhas em branco no meio', function (int $tamanhoChunk) {
+    $importe = executarImporte("nome,nif\nA1,1\n\nB1,2\nC1,3\n", ['tamanho_chunk' => $tamanhoChunk]);
+
+    expect(array_column(ImportadorSimulado::$importadas, 'nome'))->toBe(['A1', 'B1', 'C1'])
+        ->and($importe->status)->toBe(StatusImporte::Concluido)
+        ->and($importe->total_rows)->toBe(4)
+        ->and($importe->successful_rows)->toBe(3)
+        ->and($importe->skipped_rows)->toBe(1)
+        ->and($importe->porcentagemProgresso())->toBe(100.0);
+})->with([1, 2, 1000]);

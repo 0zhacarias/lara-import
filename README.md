@@ -27,6 +27,24 @@ php artisan vendor:publish --tag=importe-migrations   # opcional
 php artisan migrate
 ```
 
+## Alterações recentes
+
+- **Novo nome no Composer:** `kuteka/laravel-import` passou a `milonga/laravel-import`. O namespace
+  `Kuteka\LaravelImport` mantém-se, por isso não é preciso alterar nenhum `use`. Em cada projeto:
+
+  ```bash
+  composer remove kuteka/laravel-import --no-update
+  composer require milonga/laravel-import:dev-main
+  ```
+
+- **`ImportadorModelo`:** importador pronto para cadastros simples; a `estrategiaDuplicado` passa a ter efeito nele.
+- **Aliases:** a comparação ignora maiúsculas, acentos e separadores.
+- **Correção:** linhas em branco no meio de um CSV faziam perder as últimas linhas. Agora contam como
+  ignoradas e entram em `total_rows` e no progresso.
+- **Correção:** números do Excel (NIF, telefone, código de barras) são convertidos em texto nos campos com
+  a regra `string`, em vez de a linha ser rejeitada. Zeros à esquerda só se mantêm se a coluna do Excel
+  estiver formatada como texto.
+
 ## Início rápido
 
 ```php
@@ -105,6 +123,63 @@ class ImportadorProduto extends ImportadorAbstrato implements LoteImportador
 ```
 
 Mantenha os importadores **idempotentes** (upsert/updateOrCreate pela `chaveUnica`).
+
+Os aliases ignoram maiúsculas, acentos e separadores (`Designação`, `DESIGNACAO`, `product_name` =
+`product name`). O vocabulário pertence ao importador da aplicação, não ao package: cada negócio
+(produtos, pacientes, consultas) declara os seus:
+
+```php
+'aliases' => [
+    'nome' => ['name', 'designacao'],
+    'quantidade' => ['quantity', 'qty', 'qtd', 'stock'],
+],
+```
+
+### Cadastros simples (clientes, fornecedores, ...)
+
+Estenda `ImportadorModelo`: indique o modelo, a chave e as regras. O package grava por si, segundo a
+`estrategiaDuplicado`.
+
+```php
+use Kuteka\LaravelImport\Importers\ImportadorModelo;
+
+class ImportadorCliente extends ImportadorModelo
+{
+    protected function modelo(): string
+    {
+        return Cliente::class;
+    }
+
+    public function chaveUnica(array $linha): array
+    {
+        return ['nif' => $linha['nif'] ?? null];
+    }
+
+    public function regras(): array
+    {
+        return [
+            'nome' => ['required', 'string'],
+            'nif' => ['nullable', 'string'],
+            'telefone' => ['nullable', 'string'],
+        ];
+    }
+}
+```
+
+| Estratégia | O registo já existe | O registo não existe |
+|---|---|---|
+| `Inserir` (padrão) | tenta criar outro | cria |
+| `Atualizar` | atualiza | linha ignorada |
+| `Upsert` | atualiza | cria |
+
+- Só são gravados os campos presentes em `regras()` e `chaveUnica()`, e o `$fillable` do modelo aplica-se.
+- Células vazias não apagam o valor existente.
+- Linha sem chave (ex.: NIF vazio) nunca atualiza: `Upsert` cria, `Atualizar` ignora.
+- `Atualizar` e `Upsert` fazem uma consulta por linha: crie um índice na coluna da chave. Para centenas de
+  milhares de linhas, prefira `LoteImportador`.
+- Repetir uma importação com `Inserir` pode duplicar registos; prefira `Upsert`.
+- `estrategiaDuplicado` só tem efeito em `ImportadorModelo`. Nos outros importadores, decide o seu
+  `processar()`/`processarLote()`.
 
 ## Fila
 

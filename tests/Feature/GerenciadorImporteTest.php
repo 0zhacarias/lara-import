@@ -16,7 +16,7 @@ use Kuteka\LaravelImport\Jobs\ProcessarImporte;
 use Kuteka\LaravelImport\Models\Importe;
 use Kuteka\LaravelImport\Services\GerenciadorImporte;
 use Kuteka\LaravelImport\Tests\Stubs\ImportadorSimulado;
-use Tests\TestCase;
+use Kuteka\LaravelImport\Tests\TestCase;
 
 uses(TestCase::class);
 uses(RefreshDatabase::class);
@@ -259,4 +259,13 @@ test('aplica os padrões do importador às opções', function () {
     $importe = GerenciadorImporte::criar(csvValido(), $importador, OpcoesImporte::criar());
 
     expect($importe->obterOpcoes()->temCabecalho)->toBeFalse();
+});
+
+test('a simulação não reporta linhas em branco como inválidas', function () {
+    $ficheiro = UploadedFile::fake()->createWithContent('dados.csv', "nome,nif\nA1,1\n\nB1,2\n");
+
+    $resultado = GerenciadorImporte::simular($ficheiro, ImportadorSimulado::class);
+
+    expect($resultado->linhasValidas)->toBe(2)
+        ->and($resultado->linhasInvalidas)->toBe(0);
 });
