@@ -3,7 +3,7 @@
 use Kuteka\LaravelImport\DTOs\OpcoesLeitor;
 use Kuteka\LaravelImport\Readers\LeitorCsv;
 use Kuteka\LaravelImport\Support\DetetorCsv;
-use Tests\TestCase;
+use Kuteka\LaravelImport\Tests\TestCase;
 
 uses(TestCase::class);
 
@@ -112,4 +112,12 @@ test('remove o bom utf-8 da primeira célula do cabeçalho', function () {
     $leitor = (new LeitorCsv(new DetetorCsv))->definirOpcoes(new OpcoesLeitor(temCabecalho: true));
 
     expect($leitor->cabecalhos($caminho))->toBe(['nome', 'nif']);
+});
+
+test('conta as linhas em branco no meio, mas não as do fim do ficheiro', function () {
+    $caminho = escreverCsv("nome\nA1\n\nB1\nC1\n\n\n");
+
+    $leitor = (new LeitorCsv(new DetetorCsv))->definirOpcoes(new OpcoesLeitor(temCabecalho: true));
+
+    expect($leitor->contarLinhas($caminho))->toBe(4);
 });

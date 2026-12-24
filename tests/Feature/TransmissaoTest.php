@@ -13,7 +13,7 @@ use Kuteka\LaravelImport\Events\ImporteProgressoAtualizado;
 use Kuteka\LaravelImport\Models\Importe;
 use Kuteka\LaravelImport\Services\GerenciadorImporte;
 use Kuteka\LaravelImport\Tests\Stubs\ImportadorSimulado;
-use Tests\TestCase;
+use Kuteka\LaravelImport\Tests\TestCase;
 
 uses(TestCase::class);
 uses(RefreshDatabase::class);

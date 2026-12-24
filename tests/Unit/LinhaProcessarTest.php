@@ -14,7 +14,7 @@ use Kuteka\LaravelImport\Support\ClassificadorRepeticao;
 use Kuteka\LaravelImport\Support\CodigosErro;
 use Kuteka\LaravelImport\Support\LinhaLeitor;
 use Kuteka\LaravelImport\Tests\Stubs\ImportadorSimulado;
-use Tests\TestCase;
+use Kuteka\LaravelImport\Tests\TestCase;
 
 uses(TestCase::class);
 uses(RefreshDatabase::class);
@@ -186,3 +186,45 @@ test('o processador de chunks conta linhas vazias ignoradas', function () {
     expect($contadores['ignoradas'])->toBe(1)
         ->and($contadores['sucesso'])->toBe(1);
 });
+
+test('os aliases ignoram maiúsculas, acentos e separadores', function (string $cabecalho, string $campo) {
+    $opcoes = OpcoesImporte::criar()->aliases([
+        'nome' => ['designação', 'product name'],
+        'quantidade' => ['qty', 'stock'],
+    ]);
+
+    expect(LinhaProcessar::resolverNomeCampo($cabecalho, $opcoes))->toBe($campo);
+})->with([
+    ['DESIGNACAO', 'nome'],
+    ['Product_Name', 'nome'],
+    ['product-name', 'nome'],
+    ['Nome', 'nome'],
+    [' QTY ', 'quantidade'],
+    ['Stock Mínimo', 'Stock Mínimo'],
+]);
+
+test('um alias exato tem prioridade sobre um alias aproximado', function () {
+    $opcoes = OpcoesImporte::criar()->aliases(['a' => ['preço'], 'b' => ['preco']]);
+
+    expect(LinhaProcessar::resolverNomeCampo('preco', $opcoes))->toBe('b');
+});
+
+test('converte números em texto só nos campos com regra string', function (mixed $valor, mixed $esperado) {
+    $importador = new class extends ImportadorSimulado
+    {
+        public function regras(): array
+        {
+            return ['nif' => 'nullable|string', 'preco' => ['nullable', 'numeric']];
+        }
+    };
+
+    [$mapeada, $erros] = (new LinhaProcessar($importador, OpcoesImporte::criar(), ['nif', 'preco']))
+        ->processar(new LinhaLeitor(2, [$valor, $valor]));
+
+    expect($erros)->toBe([])->and($mapeada)->toBe(['nif' => $esperado, 'preco' => $valor]);
+})->with([
+    [923000000, '923000000'],
+    [5601234567890123.0, '5601234567890123'],
+    [1.5, '1.5'],
+    [null, null],
+]);

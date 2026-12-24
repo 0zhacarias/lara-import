@@ -15,6 +15,7 @@ class OpcoesLeitor
         public readonly ?int $linhaInicio = null,
         public readonly ?int $linhaFim = null,
         public readonly int $linhasIgnorar = 0,
+        public readonly bool $manterZeros = false,
     ) {}
 
     public function com(
@@ -24,6 +25,7 @@ class OpcoesLeitor
         ?int $linhaInicio = null,
         ?int $linhaFim = null,
         ?int $linhasIgnorar = null,
+        ?bool $manterZeros = null,
     ): self {
         return new self(
             temCabecalho: $temCabecalho ?? $this->temCabecalho,
@@ -32,6 +34,7 @@ class OpcoesLeitor
             linhaInicio: $linhaInicio ?? $this->linhaInicio,
             linhaFim: $linhaFim ?? $this->linhaFim,
             linhasIgnorar: $linhasIgnorar ?? $this->linhasIgnorar,
+            manterZeros: $manterZeros ?? $this->manterZeros,
         );
     }
 }

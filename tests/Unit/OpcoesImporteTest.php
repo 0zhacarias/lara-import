@@ -3,7 +3,7 @@
 use Kuteka\LaravelImport\DTOs\OpcoesImporte;
 use Kuteka\LaravelImport\Enums\EstrategiaDuplicado;
 use Kuteka\LaravelImport\Enums\ModoImporte;
-use Tests\TestCase;
+use Kuteka\LaravelImport\Tests\TestCase;
 
 uses(TestCase::class);
 
@@ -75,9 +75,10 @@ test('aplica os padrões do importador apenas a chaves não alteradas', function
 test('valores explícitos vencem os padrões do importador', function () {
     $opcoes = OpcoesImporte::criar()->temCabecalho(false);
 
-    $unidas = $opcoes->aplicarPadroesImportador(['tem_cabecalho' => true]);
+    $unidas = $opcoes->aplicarPadroesImportador(['tem_cabecalho' => true, 'manter_zeros' => true]);
 
-    expect($unidas->temCabecalho)->toBeFalse();
+    expect($unidas->temCabecalho)->toBeFalse()
+        ->and($unidas->manterZeros)->toBeTrue();
 });
 
 test('exporta para array', function () {

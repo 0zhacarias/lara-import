@@ -36,6 +36,7 @@ class OpcoesImporte implements Arrayable
         public readonly ?int $maximoLinhas,
         public readonly ?int $tamanhoMaximoArquivo,
         public readonly array $metadados,
+        public readonly bool $manterZeros = false,
     ) {}
 
     public static function criar(): self
@@ -93,6 +94,7 @@ class OpcoesImporte implements Arrayable
             'maximoErros' => 'maximo_erros',
             'maximoLinhas' => 'maximo_linhas',
             'tamanhoMaximoArquivo' => 'tamanho_maximo_arquivo',
+            'manterZeros' => 'manter_zeros',
         ];
 
         foreach ($mapa as $propriedade => $chave) {
@@ -226,6 +228,15 @@ class OpcoesImporte implements Arrayable
     }
 
     /**
+     * Mantém os zeros à esquerda de números do Excel com formato "00000".
+     * Torna a leitura de Excel mais lenta: ative só quando precisar.
+     */
+    public function manterZeros(bool $valor = true): self
+    {
+        return $this->com(manterZeros: $valor);
+    }
+
+    /**
      * Aplica os padrões fornecidos pelo importador às chaves que o chamador
      * não alterou explicitamente (ou seja, que ainda têm o padrão do package).
      */
@@ -241,6 +252,7 @@ class OpcoesImporte implements Arrayable
             'codificacao' => 'codificacao',
             'mapeamento' => 'mapeamento',
             'aliases' => 'aliases',
+            'manterZeros' => 'manter_zeros',
         ];
 
         foreach ($mapa as $propriedade => $chave) {
@@ -278,6 +290,7 @@ class OpcoesImporte implements Arrayable
             'maximo_linhas' => $this->maximoLinhas,
             'tamanho_maximo_arquivo' => $this->tamanhoMaximoArquivo,
             'metadados' => $this->metadados,
+            'manter_zeros' => $this->manterZeros,
         ];
     }
 
@@ -305,6 +318,7 @@ class OpcoesImporte implements Arrayable
         ?int $maximoLinhas = null,
         ?int $tamanhoMaximoArquivo = null,
         ?array $metadados = null,
+        ?bool $manterZeros = null,
     ): self {
         return new self(
             tamanhoChunk: $tamanhoChunk ?? $this->tamanhoChunk,
@@ -330,6 +344,7 @@ class OpcoesImporte implements Arrayable
             maximoLinhas: $maximoLinhas ?? $this->maximoLinhas,
             tamanhoMaximoArquivo: $tamanhoMaximoArquivo ?? $this->tamanhoMaximoArquivo,
             metadados: $metadados ?? $this->metadados,
+            manterZeros: $manterZeros ?? $this->manterZeros,
         );
     }
 }

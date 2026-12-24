@@ -33,7 +33,7 @@ Funciona com ficheiros pequenos, médios e grandes (milhões de linhas) com baix
 ## Instalação
 
 ```bash
-composer require kuteka/laravel-import
+composer require milonga/laravel-import
 ```
 
 Publique a configuração e as migrações:
@@ -49,6 +49,27 @@ tabela padrão `notifications` para o canal de notificação database):
 ```bash
 php artisan migrate
 ```
+
+## Alterações recentes
+
+- **Novo nome no Composer:** `kuteka/laravel-import` passou a `milonga/laravel-import`. O namespace
+  `Kuteka\LaravelImport` mantém-se, por isso não é preciso alterar nenhum `use`. Em cada projeto:
+
+  ```bash
+  composer remove kuteka/laravel-import --no-update
+  composer require milonga/laravel-import:dev-main
+  ```
+
+- **`ImportadorModelo`:** importador pronto para cadastros simples; a `estrategiaDuplicado` passa a ter efeito nele.
+- **Aliases:** a comparação ignora maiúsculas, acentos e separadores.
+- **Correção:** linhas em branco no meio de um CSV faziam perder as últimas linhas. Agora contam como
+  ignoradas e entram em `total_rows` e no progresso.
+- **Correção:** números do Excel (NIF, telefone, código de barras) são convertidos em texto nos campos com
+  a regra `string`, em vez de a linha ser rejeitada.
+- **Zeros à esquerda no Excel:** colunas de texto mantêm-nos sempre. Para colunas numéricas com um formato
+  como `00000`, ative `'manter_zeros' => true` em `opcoes()` do importador (ou `->manterZeros()`). Está
+  desligado por padrão porque torna a leitura de Excel mais lenta. Com o formato "Geral", o próprio Excel
+  apaga os zeros ao escrever: se o código tiver tamanho fixo, reponha-os em `preparar()` com `str_pad`.
 
 ## Início rápido
 
@@ -125,7 +146,59 @@ class ImportadorPaciente extends ImportadorAbstrato
 }
 ```
 
-**Processamento em lote** — implemente `LoteImportador` e o motor chama `processarLote(array $linhas)`
+**Aliases** ignoram maiúsculas, acentos e separadores (`Designação`, `DESIGNACAO`; `product_name`,
+`Product Name`). O vocabulário pertence ao importador de cada aplicação, não ao package. Se duas colunas
+do ficheiro corresponderem ao mesmo campo, fica o valor da última.
+
+### Cadastros simples (clientes, fornecedores, ...)
+
+Estenda `ImportadorModelo`: indique o modelo, a chave e as regras. O package grava por si, segundo a
+`estrategiaDuplicado`.
+
+```php
+use Kuteka\LaravelImport\Importers\ImportadorModelo;
+
+class ImportadorCliente extends ImportadorModelo
+{
+    protected function modelo(): string
+    {
+        return Cliente::class;
+    }
+
+    public function chaveUnica(array $linha): array
+    {
+        return ['nif' => $linha['nif'] ?? null];
+    }
+
+    public function regras(): array
+    {
+        return [
+            'nome' => ['required', 'string'],
+            'nif' => ['nullable', 'string'],
+            'telefone' => ['nullable', 'string'],
+        ];
+    }
+}
+```
+
+| Estratégia | O registo já existe | O registo não existe |
+|---|---|---|
+| `Inserir` (padrão) | tenta criar outro | cria |
+| `Atualizar` | atualiza | linha ignorada |
+| `Upsert` | atualiza | cria |
+
+- Só são gravados os campos presentes em `regras()` e `chaveUnica()`, e o `$fillable` do modelo aplica-se.
+- Células vazias não apagam o valor existente.
+- Linha sem chave (ex.: NIF vazio) nunca atualiza: `Upsert` cria, `Atualizar` ignora.
+- `Atualizar` e `Upsert` fazem uma consulta por linha: crie um índice na coluna da chave. Para centenas de
+  milhares de linhas, prefira `LoteImportador`.
+- Repetir uma importação com `Inserir` pode duplicar registos; prefira `Upsert`.
+- `estrategiaDuplicado` só tem efeito em `ImportadorModelo`. Nos outros importadores, decide o seu
+  `processar()`/`processarLote()`.
+
+### Processamento em lote
+
+Implemente `LoteImportador` e o motor chama `processarLote(array $linhas)`
 uma vez por chunk, em vez de linha a linha:
 
 ```php
@@ -428,8 +501,9 @@ cada chunk para auditoria e métricas próprias; integre Telescope/Sentry/Grafan
 ## Testes
 
 ```bash
-# suíte de testes do package (97 testes: unitários + funcional + fila + broadcasting + inquilinos)
-php vendor/bin/pest --configuration ../laravel-import/phpunit.xml
+# a partir da pasta do package, com a aplicação anfitriã em ../kuteka
+# suíte de testes do package (unitários + funcional + fila + broadcasting + inquilinos)
+php ../kuteka/vendor/bin/pest
 ```
 
 Cobertos: leitores CSV/XLSX, deteção de delimitador/codificação, DTO de opções, mapeamento/validação,

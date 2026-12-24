@@ -17,7 +17,7 @@ class LeitorXlsx extends LeitorAbstrato
 
     public function ler(string $caminho): iterable
     {
-        $planilha = $this->carregar($caminho, $this->opcoes->linhaInicio, $this->opcoes->linhaFim);
+        $planilha = $this->carregar($caminho, $this->opcoes->linhaInicio, $this->opcoes->linhaFim, comFormatos: $this->opcoes->manterZeros);
 
         try {
             $folha = $planilha->getActiveSheet();
@@ -36,12 +36,17 @@ class LeitorXlsx extends LeitorAbstrato
                 }
 
                 $valores = [];
+                $textos = [];
 
                 foreach ($linha->getCellIterator('A', $colunaMaxima) as $celula) {
                     $valores[] = $this->normalizar($celula);
+
+                    if ($this->opcoes->manterZeros && ($texto = $this->textoComZeros($planilha, $celula)) !== null) {
+                        $textos[array_key_last($valores)] = $texto;
+                    }
                 }
 
-                yield new LinhaLeitor($indiceLinha, $valores);
+                yield new LinhaLeitor($indiceLinha, $valores, $textos);
             }
         } finally {
             $planilha->disconnectWorksheets();
@@ -92,10 +97,10 @@ class LeitorXlsx extends LeitorAbstrato
         }
     }
 
-    protected function carregar(string $caminho, ?int $linhaInicio, ?int $linhaFim): Spreadsheet
+    protected function carregar(string $caminho, ?int $linhaInicio, ?int $linhaFim, bool $comFormatos = false): Spreadsheet
     {
         $leitor = IOFactory::createReader('Xlsx');
-        $leitor->setReadDataOnly(true);
+        $leitor->setReadDataOnly(! $comFormatos);
         $leitor->setReadEmptyCells(false);
 
         if ($linhaInicio !== null || $linhaFim !== null) {

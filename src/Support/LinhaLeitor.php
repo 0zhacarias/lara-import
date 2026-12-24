@@ -10,6 +10,8 @@ class LinhaLeitor
     public function __construct(
         public readonly int $numero,
         public readonly array $valores,
+        /** @var array<int, string> texto visível no Excel de números com zeros à esquerda, por índice de coluna */
+        public readonly array $textos = [],
     ) {}
 
     public function estaVazio(): bool

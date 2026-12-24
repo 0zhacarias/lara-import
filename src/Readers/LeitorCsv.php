@@ -29,10 +29,6 @@ class LeitorCsv extends LeitorAbstrato
             while (($valores = fgetcsv($manipulador, 0, $delimitador, '"', '')) !== false) {
                 $numeroLinha++;
 
-                if (count($valores) === 1 && $valores[0] === null) {
-                    continue;
-                }
-
                 if ($numeroLinha <= $this->limiteIgnorar()) {
                     continue;
                 }
@@ -92,17 +88,19 @@ class LeitorCsv extends LeitorAbstrato
         [$delimitador] = $this->resolverFormato($manipulador);
 
         try {
-            $contagem = 0;
+            $numeroLinha = 0;
+            $ultimaPreenchida = 0;
 
             while (($valores = fgetcsv($manipulador, 0, $delimitador, '"', '')) !== false) {
-                if (count($valores) === 1 && $valores[0] === null) {
-                    continue;
-                }
+                $numeroLinha++;
 
-                $contagem++;
+                // As janelas dos chunks usam posições físicas: linhas em branco no meio também contam.
+                if ($valores !== [null]) {
+                    $ultimaPreenchida = $numeroLinha;
+                }
             }
 
-            return max(0, $contagem - $this->limiteIgnorar());
+            return max(0, $ultimaPreenchida - $this->limiteIgnorar());
         } finally {
             fclose($manipulador);
         }

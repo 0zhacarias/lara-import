@@ -8,7 +8,7 @@ use Kuteka\LaravelImport\Contracts\ContextoInquilino;
 use Kuteka\LaravelImport\Services\GerenciadorImporte;
 use Kuteka\LaravelImport\Tests\ContextoInquilinoFalso;
 use Kuteka\LaravelImport\Tests\Stubs\ImportadorSimulado;
-use Tests\TestCase;
+use Kuteka\LaravelImport\Tests\TestCase;
 
 uses(TestCase::class);
 uses(RefreshDatabase::class);

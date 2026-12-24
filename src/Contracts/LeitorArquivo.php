@@ -27,7 +27,8 @@ interface LeitorArquivo
     public function cabecalhos(string $caminho): array;
 
     /**
-     * Número de linhas de dados (excluindo o cabeçalho quando temCabecalho é true).
+     * Número de linhas físicas de dados, incluindo linhas em branco no meio
+     * (excluindo o cabeçalho quando temCabecalho é true).
      */
     public function contarLinhas(string $caminho): int;
 }

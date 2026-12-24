@@ -4,6 +4,8 @@ namespace Kuteka\LaravelImport\Readers;
 
 use Kuteka\LaravelImport\Contracts\LeitorArquivo;
 use Kuteka\LaravelImport\DTOs\OpcoesLeitor;
+use PhpOffice\PhpSpreadsheet\Cell\Cell;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
 
 abstract class LeitorAbstrato implements LeitorArquivo
 {
@@ -24,6 +26,25 @@ abstract class LeitorAbstrato implements LeitorArquivo
     public function cabecalhos(string $caminho): array
     {
         return [];
+    }
+
+    /**
+     * O Excel guarda 00123 como 123 mais o formato "00000": repõe os zeros.
+     * Devolve null quando a célula não é um número com esse formato.
+     */
+    protected function textoComZeros(Spreadsheet $planilha, Cell $celula): ?string
+    {
+        $valor = $celula->getValue();
+
+        if ((! is_int($valor) && ! is_float($valor)) || $valor < 0 || floor($valor) != $valor) {
+            return null;
+        }
+
+        $formato = $planilha->getCellXfByIndex($celula->getXfIndex())->getNumberFormat()->getFormatCode();
+
+        return preg_match('/^0{2,}$/', (string) $formato) === 1
+            ? str_pad(sprintf('%.0f', $valor), strlen($formato), '0', STR_PAD_LEFT)
+            : null;
     }
 
     /**

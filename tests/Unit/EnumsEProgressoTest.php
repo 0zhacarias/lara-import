@@ -4,7 +4,7 @@ use Illuminate\Database\QueryException;
 use Kuteka\LaravelImport\Enums\StatusImporte;
 use Kuteka\LaravelImport\Models\Importe;
 use Kuteka\LaravelImport\Support\ClassificadorRepeticao;
-use Tests\TestCase;
+use Kuteka\LaravelImport\Tests\TestCase;
 
 uses(TestCase::class);
 

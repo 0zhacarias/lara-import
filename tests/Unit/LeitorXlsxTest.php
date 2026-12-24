@@ -2,9 +2,9 @@
 
 use Kuteka\LaravelImport\DTOs\OpcoesLeitor;
 use Kuteka\LaravelImport\Readers\LeitorXlsx;
+use Kuteka\LaravelImport\Tests\TestCase;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx as EscritorXlsx;
-use Tests\TestCase;
 
 uses(TestCase::class);
 

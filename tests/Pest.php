@@ -3,7 +3,7 @@
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Kuteka\LaravelImport\Tests\Stubs\ImportadorSimulado;
 use Kuteka\LaravelImport\Tests\Stubs\LoteImportadorSimulado;
-use Tests\TestCase;
+use Kuteka\LaravelImport\Tests\TestCase;
 
 uses(TestCase::class);
 uses(RefreshDatabase::class);
